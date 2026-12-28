@@ -254,8 +254,21 @@
           <button type="button" class="filter-pill" data-cat="Paket Hemat" onclick="filterCategory('Paket Hemat', this)">Paket Hemat</button>
         </div>
         <div class="search-wrap">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="menuSearchInput" placeholder="Cari menu..." oninput="applyMenuFilters()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.3-4.3"/>
+            </svg>
+
+            <label for="menuSearchInput"
+                   style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);">
+                Cari Menu:
+            </label>
+
+            <input type="text" id="menuSearchInput"
+                   placeholder="Cari menu..."
+                   oninput="applyMenuFilters()">
         </div>
       </div>
 

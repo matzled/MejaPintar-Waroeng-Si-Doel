@@ -90,11 +90,15 @@
                     <input type="hidden" name="action" value="queueStatus">
                     <input type="hidden" name="queueId" value="<%= q.getId() %>">
                     <input type="hidden" name="status" value="CALLED">
-                    <select name="tableNumber" style="width:auto; padding:5px 8px; font-size:12px;">
-                      <option value="">Pilih meja</option>
-                      <% if (tables != null) for (DiningTable t : tables) { %>
-                        <option value="<%= t.getTableNumber() %>">Meja <%= t.getTableNumber() %></option>
-                      <% } %>
+                    <label for="tableNumber">Pilih Meja:</label>
+                    <select id="tableNumber" name="tableNumber"
+                        style="width:auto; padding:5px 8px; font-size:12px;">
+                        <option value="">Pilih meja</option>
+                         <% if (tables != null) for (DiningTable t : tables) { %>
+                            <option value="<%= t.getTableNumber() %>">
+                                    Meja <%= t.getTableNumber() %>
+                            </option>
+                        <% } %>
                     </select>
                     <button class="btn btn-accent btn-sm">Panggil</button>
                   </form>
@@ -170,14 +174,28 @@
       <form method="post" action="<%= ctx %>/admin" enctype="multipart/form-data" style="display:grid; gap:10px;">
         <input type="hidden" name="action" value="addMenu">
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:8px;">
-          <input name="name" placeholder="Nama menu" required>
-          <select name="category">
-            <option>Menu Utama</option><option>Gorengan &amp; Camilan</option><option>Minuman</option><option>Paket Hemat</option>
+          <label for="menuName">Nama Menu:</label>
+           <input id="menuName" name="name" type="text"
+                  placehol <select name="category">der="Nama menu" required>
+          <label for="menuCategory">Kategori Menu:</label>
+          <select id="menuCategory" name="category">
+            <option>Menu Utama</option>
+            <option>Gorengan &amp; Camilan</option>
+            <option>Minuman</option>
+            <option>Paket Hemat</option>
           </select>
-          <input name="price" type="number" min="0" placeholder="Harga" required>
-          <input name="stock" type="number" min="0" placeholder="Stok" required>
-          <input name="badge" placeholder="Badge (opsional)">
-          <input name="description" placeholder="Deskripsi singkat">
+          <label for="menuPrice">Harga Menu:</label>
+          <input id="menuPrice" name="price" type="number" min="0"
+            placeholder="Harga" required>
+          <label for="menuStock">Stok Menu:</label>
+          <input id="menuStock" name="stock" type="number"
+            min="0" placeholder="Stok" required>
+          <label for="menuBadge">Badge Menu:</label>
+          <input id="menuBadge" name="badge"
+            placeholder="Badge (opsional)">
+          <label for="menuDescription">Deskripsi Menu:</label>
+          <input id="menuDescription" name="description"
+           placeholder="Deskripsi singkat">
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px dashed var(--border); border-radius:var(--radius-sm); background:var(--surface-subtle);">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -257,7 +275,11 @@
           <input type="hidden" name="action" value="tableStatus">
           <input type="hidden" name="tableNumber" value="<%= t.getTableNumber() %>">
           <strong>Meja <%= t.getTableNumber() %></strong> <span style="font-size:12px; color:var(--text-muted);">(Kap. <%= t.getCapacity() %>)</span>
-          <select name="status" style="margin:8px 0;">
+          <label for="tableStatus<%= t.getTableNumber() %>">
+            Status Meja:
+          </label>
+          <select id="tableStatus<%= t.getTableNumber() %>"
+                name="status" style="margin:8px 0;">
             <option <%= t.getStatus()==TableStatus.AVAILABLE?"selected":"" %>>AVAILABLE</option>
             <option <%= t.getStatus()==TableStatus.RESERVED?"selected":"" %>>RESERVED</option>
           </select>
