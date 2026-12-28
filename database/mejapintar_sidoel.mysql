@@ -1,0 +1,103 @@
+CREATE DATABASE IF NOT EXISTS mejapintar_sidoel
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE mejapintar_sidoel;
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role ENUM('ADMIN', 'CUSTOMER') NOT NULL,
+    phone VARCHAR(25) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE dining_tables (
+    table_number INT PRIMARY KEY,
+    capacity INT NOT NULL DEFAULT 4,
+    status ENUM('AVAILABLE', 'RESERVED') NOT NULL DEFAULT 'AVAILABLE'
+);
+
+CREATE TABLE queue_tickets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    queue_date DATE NOT NULL,
+    queue_number INT NOT NULL,
+    customer_id INT NULL,
+    guest_count INT NOT NULL DEFAULT 1,
+    status ENUM('WAITING', 'CALLED', 'SEATED', 'CANCELLED') NOT NULL DEFAULT 'WAITING',
+    table_number INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_queue_date_number (queue_date, queue_number),
+    FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE SET NULL,
+    FOREIGN KEY (table_number) REFERENCES dining_tables(table_number) ON DELETE SET NULL
+);
+
+CREATE TABLE menu_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    category VARCHAR(60) NOT NULL DEFAULT 'Menu Utama',
+    description VARCHAR(255) DEFAULT '',
+    price DOUBLE NOT NULL,
+    stock INT NOT NULL DEFAULT 0,
+    badge VARCHAR(30) NULL,
+    image_url VARCHAR(255) NULL
+);
+
+CREATE TABLE orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_code VARCHAR(30) NOT NULL UNIQUE,
+    customer_id INT NULL,
+    table_number INT NOT NULL,
+    status ENUM('UNPAID', 'PAID', 'CLOSED', 'CANCELLED') NOT NULL DEFAULT 'UNPAID',
+    total_amount DOUBLE NOT NULL DEFAULT 0,
+    note VARCHAR(255) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    payment_deadline DATETIME NOT NULL,
+    FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE SET NULL,
+    FOREIGN KEY (table_number) REFERENCES dining_tables(table_number)
+);
+
+CREATE TABLE order_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL,
+    menu_item_id INT NOT NULL,
+    quantity INT NOT NULL,
+    unit_price DOUBLE NOT NULL,
+    note VARCHAR(150) NULL,
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+    FOREIGN KEY (menu_item_id) REFERENCES menu_items(id)
+);
+
+CREATE TABLE payments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL,
+    method ENUM('CASH', 'QRIS') NOT NULL,
+    amount DOUBLE NOT NULL,
+    status ENUM('PENDING', 'COMPLETED', 'REFUNDED', 'FAILED') NOT NULL DEFAULT 'PENDING',
+    reference_code VARCHAR(60) NULL,
+    paid_at DATETIME NULL,
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+-- Demo Accounts (SHA-256):
+-- Admin    : admin@sidoel.com / admin123
+-- Customer : budi@mail.com    / cust123
+INSERT INTO users (name, email, password_hash, role, phone) VALUES
+('Bang Doel (Admin)', 'admin@sidoel.com', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'ADMIN', '081200000001'),
+('Budi Santoso', 'budi@mail.com', '280316521b5c085784c353402138e63a9742388662535c690e77442950a033c2', 'CUSTOMER', '081234567890');
+
+INSERT INTO dining_tables (table_number, capacity, status) VALUES
+(1, 2, 'AVAILABLE'), (2, 4, 'AVAILABLE'), (3, 4, 'AVAILABLE'),
+(4, 6, 'AVAILABLE'), (5, 4, 'AVAILABLE'), (6, 2, 'AVAILABLE');
+
+INSERT INTO menu_items (name, category, description, price, stock, badge, image_url) VALUES
+('Nasi Uduk Betawi Spesial', 'Menu Utama', 'Nasi uduk gurih dengan semur jengkol, telur balado, dan emping.', 28000, 25, 'Best Seller', '/assets/img/nasi-uduk.jpg'),
+('Soto Betawi Daging', 'Menu Utama', 'Kuah santan susu gurih dengan potongan daging sapi dan tomat.', 35000, 20, 'Best Seller', '/assets/img/soto-betawi.jpg'),
+('Ketoprak Si Doel', 'Menu Utama', 'Ketupat, bihun, tahu, tauge, disiram bumbu kacang ulek dadakan.', 22000, 30, NULL, '/assets/img/ketoprak.jpg'),
+('Gado-Gado Siram', 'Menu Utama', 'Sayuran segar dengan lontong dan bumbu kacang khas Betawi.', 24000, 18, NULL, '/assets/img/gado-gado.jpg'),
+('Kerak Telor Mini', 'Gorengan & Camilan', 'Ketan panggang gurih dengan ebi dan serundeng kelapa.', 20000, 15, 'Baru', '/assets/img/kerak-telor.jpg'),
+('Bakwan Udang (Isi 3)', 'Gorengan & Camilan', 'Bakwan renyah hangat dengan udang utuh dan sambal kacang.', 15000, 40, NULL, '/assets/img/bakwan-udang.jpg'),
+('Es Selendang Mayang', 'Minuman', 'Minuman tradisional segar dengan santan dan gula aren asli.', 14000, 30, 'Best Seller', '/assets/img/es-selendang-mayang.jpg'),
+('Es Teh Manis Kampung', 'Minuman', 'Teh melati wangi dingin menyegarkan.', 6000, 50, NULL, '/assets/img/es-teh-manis.jpg'),
+('Bir Pletok Dingin', 'Minuman', 'Minuman rempah jahe secang non-alkohol khas Betawi.', 12000, 25, 'Baru', '/assets/img/bir-pletok.jpg'),
+('Paket Kenyang Si Doel', 'Paket Hemat', 'Nasi Uduk Spesial + Bakwan Udang + Es Teh Manis.', 42000, 15, 'Best Seller', '/assets/img/paket-kenyang.jpg');

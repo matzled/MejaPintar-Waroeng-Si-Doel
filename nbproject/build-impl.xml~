@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="MejaPintar-impl" default="default" basedir="..">
+    <property file="nbproject/project.properties"/>
+    <target name="default" depends="dist"/>
+    <target name="init">
+        <mkdir dir="${build.classes.dir}"/>
+        <mkdir dir="${build.web.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+    </target>
+    <target name="compile" depends="init">
+        <javac srcdir="${src.dir}" destdir="${build.classes.dir}"
+               source="${javac.source}" target="${javac.target}"
+               encoding="${source.encoding}" includeantruntime="false" debug="${javac.debug}">
+            <classpath>
+                <fileset dir="lib" includes="*.jar" erroronmissingdir="false"/>
+                <fileset dir="${lib.dir}" includes="*.jar" erroronmissingdir="false"/>
+                <pathelement path="${javac.classpath}"/>
+            </classpath>
+        </javac>
+    </target>
+    <target name="dist" depends="compile">
+        <copy todir="${build.web.dir}">
+            <fileset dir="${web.docbase.dir}"/>
+        </copy>
+        <war destfile="${dist.war}" webxml="${webinf.dir}/web.xml">
+            <fileset dir="${build.web.dir}"/>
+        </war>
+    </target>
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+    </target>
+</project>
