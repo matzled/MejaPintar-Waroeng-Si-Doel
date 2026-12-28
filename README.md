@@ -17,3 +17,5 @@ Proyek Java Web menggunakan **Java with Ant** yang disesuaikan untuk **Apache To
 8. Akses aplikasi:
    - Laptop: `http://localhost:8080/MejaPintar/?table=1`
    - Perangkat lain (Wi-Fi/LAN sama): `http://<IP-LAPTOP>:8080/MejaPintar/?table=1`
+
+<!-- Trigger SonarQube reanalysis -->
