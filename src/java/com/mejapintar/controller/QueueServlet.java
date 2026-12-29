@@ -22,11 +22,11 @@ public class QueueServlet extends HttpServlet {
     private final ReentrantLock takeQueueLock = new ReentrantLock();
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
         HttpSession session = req.getSession();
         User u = (User) session.getAttribute("user");
         if (u == null || u.getRole() != com.mejapintar.model.enums.UserRole.ADMIN) {
-            resp.sendRedirect(req.getContextPath() + "/menu");
+            redirectSafely(resp, req.getContextPath() + "/menu");
             return;
         }
         String queueToken = UUID.randomUUID().toString();
@@ -46,11 +46,11 @@ public class QueueServlet extends HttpServlet {
         } catch (Exception e) {
             req.setAttribute("error", e.getMessage());
         }
-        req.getRequestDispatcher("/queue.jsp").forward(req, resp);
+        forwardSafely(req, resp, "/queue.jsp");
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) {
         HttpSession session = req.getSession();
         String action = req.getParameter("action");
         String back = req.getParameter("redirect");
@@ -68,7 +68,7 @@ public class QueueServlet extends HttpServlet {
                         String sessionToken = (String) session.getAttribute("queueToken");
                         if (sessionToken == null || !sessionToken.equals(submittedToken)) {
                             session.setAttribute("flashErr", "Permintaan tiket sudah diproses atau kedaluwarsa. Silakan muat ulang halaman.");
-                            resp.sendRedirect(target);
+                            redirectSafely(resp, target);
                             return;
                         }
                         session.removeAttribute("queueToken");
@@ -86,7 +86,7 @@ public class QueueServlet extends HttpServlet {
                                         + String.format("%02d", existing.getQueueNumber())
                                         + tableInfo
                                         + "). Batalkan tiket terlebih dahulu sebelum mengambil tiket baru.");
-                        resp.sendRedirect(target);
+                        redirectSafely(resp, target);
                         return;
                     }
 
@@ -94,21 +94,21 @@ public class QueueServlet extends HttpServlet {
                     Integer tableNumber = parseTableNumber(req.getParameter("tableNumber"), session);
                     if (tableNumber == null || tableNumber <= 0) {
                         session.setAttribute("flashErr", "Silakan pilih meja yang berstatus AVAILABLE terlebih dahulu.");
-                        resp.sendRedirect(target);
+                        redirectSafely(resp, target);
                         return;
                     }
 
                     DiningTable table = tableRepo.findById(tableNumber);
                     if (table == null) {
                         session.setAttribute("flashErr", "Meja " + tableNumber + " tidak ditemukan.");
-                        resp.sendRedirect(target);
+                        redirectSafely(resp, target);
                         return;
                     }
                     if (table.getStatus() != TableStatus.AVAILABLE) {
                         session.setAttribute("flashErr",
                                 "Meja " + tableNumber + " sedang dipesan (RESERVED)."
                                         + " Tiket tidak dapat diambil; silakan pilih meja dengan status AVAILABLE.");
-                        resp.sendRedirect(target);
+                        redirectSafely(resp, target);
                         return;
                     }
 
@@ -155,7 +155,23 @@ public class QueueServlet extends HttpServlet {
         } catch (Exception e) {
             session.setAttribute("flashErr", e.getMessage());
         }
-        resp.sendRedirect(target);
+        redirectSafely(resp, target);
+    }
+
+    private void redirectSafely(HttpServletResponse resp, String location) {
+        try {
+            resp.sendRedirect(location);
+        } catch (IOException e) {
+            getServletContext().log("Gagal melakukan redirect ke " + location, e);
+        }
+    }
+
+    private void forwardSafely(HttpServletRequest req, HttpServletResponse resp, String path) {
+        try {
+            req.getRequestDispatcher(path).forward(req, resp);
+        } catch (ServletException | IOException e) {
+            getServletContext().log("Gagal melakukan forward ke " + path, e);
+        }
     }
 
     private Integer parseTableNumber(String param, HttpSession session) {

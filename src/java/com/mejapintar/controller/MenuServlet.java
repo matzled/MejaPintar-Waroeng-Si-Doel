@@ -22,7 +22,7 @@ public class MenuServlet extends HttpServlet {
     private final OrderService orderService = new OrderService();
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
         HttpSession session = req.getSession();
         String tableParam = req.getParameter("table");
         if (tableParam != null) {
@@ -80,6 +80,14 @@ public class MenuServlet extends HttpServlet {
         } catch (DatabaseException e) {
             req.setAttribute("error", e.getMessage());
         }
-        req.getRequestDispatcher("/index.jsp").forward(req, resp);
+        forwardSafely(req, resp, "/index.jsp");
+    }
+
+    private void forwardSafely(HttpServletRequest req, HttpServletResponse resp, String path) {
+        try {
+            req.getRequestDispatcher(path).forward(req, resp);
+        } catch (ServletException | IOException e) {
+            getServletContext().log("Gagal melakukan forward ke " + path, e);
+        }
     }
 }
