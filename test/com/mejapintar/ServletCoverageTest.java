@@ -174,6 +174,12 @@ public class ServletCoverageTest {
         m.invoke(servlet, createRequest(ctx), createResponse(ctx));
     }
 
+    private static void setField(Object target, String fieldName, Object value) throws Exception {
+        Field field = target.getClass().getDeclaredField(fieldName);
+        field.setAccessible(true);
+        field.set(target, value);
+    }
+
     @Test
     void testAuthServletGetAndPostAndErrorHandlers() throws Exception {
         MockContext ctx = new MockContext();
@@ -324,5 +330,234 @@ public class ServletCoverageTest {
         ctx.throwOnRedirect = true;
         invoke(servlet, "doPost", ctx);
         assertTrue(ctx.logs.size() >= 2);
+    }
+
+    @Test
+    void testAuthServletLoginAdminAndCustomerRedirects() throws Exception {
+        String hash = User.hashPassword("secret123");
+        com.mejapintar.repository.UserRepository stubRepo = new com.mejapintar.repository.UserRepository() {
+            @Override
+            public User findByEmail(String email) {
+                if ("admin@sidoel.id".equals(email)) {
+                    return new Admin(1, "Bang Doel", email, hash);
+                }
+                if ("budi@mail.com".equals(email)) {
+                    return new com.mejapintar.model.Customer(2, "Budi", email, hash, "0812");
+                }
+                return null;
+            }
+        };
+
+        AuthServlet servlet = new AuthServlet();
+        MockContext ctx = new MockContext();
+        initServlet(servlet, ctx);
+        setField(servlet, "userRepo", stubRepo);
+
+        ctx.params.put("email", "admin@sidoel.id");
+        ctx.params.put("password", "secret123");
+        invoke(servlet, "doPost", ctx);
+        assertEquals("/MejaPintar/admin", ctx.redirectedTo);
+
+        ctx.params.put("email", "budi@mail.com");
+        ctx.params.put("password", "secret123");
+        invoke(servlet, "doPost", ctx);
+        assertEquals("/MejaPintar/menu", ctx.redirectedTo);
+
+        ctx.params.put("email", "unknown@mail.com");
+        ctx.params.put("password", "secret123");
+        invoke(servlet, "doPost", ctx);
+        assertEquals("/login.jsp", ctx.forwardedTo);
+    }
+
+    @Test
+    void testQueueServletAllTakeAndCancelBranches() throws Exception {
+        com.mejapintar.repository.TableRepository stubTableRepo = new com.mejapintar.repository.TableRepository() {
+            @Override
+            public com.mejapintar.model.DiningTable findById(int tableNumber) {
+                if (tableNumber == 1) {
+                    return new com.mejapintar.model.DiningTable(1, 2, com.mejapintar.model.enums.TableStatus.AVAILABLE);
+                }
+                if (tableNumber == 2) {
+                    return new com.mejapintar.model.DiningTable(2, 4, com.mejapintar.model.enums.TableStatus.RESERVED);
+                }
+                return null;
+            }
+        };
+
+        com.mejapintar.model.QueueTicket activeTicket = new com.mejapintar.model.QueueTicket();
+        activeTicket.setId(77);
+        activeTicket.setQueueNumber(3);
+        activeTicket.setTableNumber(1);
+        activeTicket.setStatus(com.mejapintar.model.enums.QueueStatus.WAITING);
+
+        final boolean[] hasActive = {true};
+        com.mejapintar.repository.QueueRepository stubQueueRepo = new com.mejapintar.repository.QueueRepository() {
+            @Override
+            public com.mejapintar.model.QueueTicket findById(int id) {
+                return hasActive[0] && id == 77 ? activeTicket : null;
+            }
+
+            @Override
+            public com.mejapintar.model.QueueTicket findActiveByCustomer(int customerId) {
+                return null;
+            }
+
+            @Override
+            public com.mejapintar.model.QueueTicket save(com.mejapintar.model.QueueTicket q) {
+                q.setId(88);
+                q.setQueueNumber(4);
+                return q;
+            }
+
+            @Override
+            public void updateStatus(int id, com.mejapintar.model.enums.QueueStatus status) {
+                activeTicket.setStatus(status);
+            }
+        };
+
+        QueueServlet servlet = new QueueServlet();
+        MockContext ctx = new MockContext();
+        initServlet(servlet, ctx);
+        setField(servlet, "tableRepo", stubTableRepo);
+        setField(servlet, "queueRepo", stubQueueRepo);
+
+        // Existing active ticket branch
+        ctx.sessionAttrs.put("myQueueId", 77);
+        ctx.params.put("action", "take");
+        invoke(servlet, "doPost", ctx);
+        assertEquals("/MejaPintar/queue", ctx.redirectedTo);
+        assertTrue(String.valueOf(ctx.sessionAttrs.get("flashErr")).contains("#03"));
+
+        // No table selected branch
+        hasActive[0] = false;
+        ctx.sessionAttrs.remove("myQueueId");
+        ctx.params.put("tableNumber", "");
+        invoke(servlet, "doPost", ctx);
+        assertTrue(String.valueOf(ctx.sessionAttrs.get("flashErr")).contains("AVAILABLE"));
+
+        // Table not found branch
+        ctx.params.put("tableNumber", "99");
+        invoke(servlet, "doPost", ctx);
+        assertTrue(String.valueOf(ctx.sessionAttrs.get("flashErr")).contains("tidak ditemukan"));
+
+        // Table reserved branch
+        ctx.params.put("tableNumber", "2");
+        invoke(servlet, "doPost", ctx);
+        assertTrue(String.valueOf(ctx.sessionAttrs.get("flashErr")).contains("RESERVED"));
+
+        // Happy path: take ticket for AVAILABLE table 1
+        ctx.params.put("tableNumber", "1");
+        invoke(servlet, "doPost", ctx);
+        assertEquals("/MejaPintar/queue", ctx.redirectedTo);
+        assertEquals(88, ctx.sessionAttrs.get("myQueueId"));
+
+        // Cancel branch
+        hasActive[0] = true;
+        ctx.params.put("action", "cancel");
+        ctx.params.put("queueId", "77");
+        invoke(servlet, "doPost", ctx);
+        assertEquals(com.mejapintar.model.enums.QueueStatus.CANCELLED, activeTicket.getStatus());
+    }
+
+    @Test
+    void testOrderServletAllPostBranches() throws Exception {
+        com.mejapintar.repository.TableRepository stubTableRepo = new com.mejapintar.repository.TableRepository() {
+            @Override
+            public com.mejapintar.model.DiningTable findById(int tableNumber) {
+                if (tableNumber == 2) {
+                    return new com.mejapintar.model.DiningTable(2, 4, com.mejapintar.model.enums.TableStatus.RESERVED);
+                }
+                return new com.mejapintar.model.DiningTable(tableNumber, 4, com.mejapintar.model.enums.TableStatus.AVAILABLE);
+            }
+        };
+
+        com.mejapintar.model.Order sampleOrder = new com.mejapintar.model.Order();
+        sampleOrder.setId(55);
+        sampleOrder.setOrderCode("SD-55");
+        sampleOrder.setTableNumber(1);
+        sampleOrder.addItem(new com.mejapintar.model.OrderItem(1, "Nasi Uduk", 1, 28000, ""));
+
+        com.mejapintar.model.Payment samplePayment = new com.mejapintar.model.Payment();
+        samplePayment.setPaymentMethod(new com.mejapintar.model.QrisPayment());
+        com.mejapintar.model.Receipt sampleReceipt = samplePayment.execute(sampleOrder);
+
+        com.mejapintar.repository.OrderRepository stubOrderRepo = new com.mejapintar.repository.OrderRepository() {
+            @Override
+            public com.mejapintar.model.Order findById(int id) {
+                return id == 55 ? sampleOrder : null;
+            }
+        };
+
+        com.mejapintar.repository.QueueRepository stubQueueRepo = new com.mejapintar.repository.QueueRepository() {
+            @Override
+            public com.mejapintar.model.QueueTicket findActiveByTable(int tableNumber) {
+                return null;
+            }
+        };
+
+        com.mejapintar.service.OrderService stubService = new com.mejapintar.service.OrderService() {
+            @Override
+            public com.mejapintar.model.Order createOrder(int tableNumber, Integer customerId, Map<Integer, Integer> cart, String note, boolean allowReservedByOwner) {
+                return sampleOrder;
+            }
+
+            @Override
+            public com.mejapintar.model.Receipt payOrder(int orderId, String method) {
+                return sampleReceipt;
+            }
+
+            @Override
+            public void cancelOrder(int orderId) {
+                sampleOrder.cancel();
+            }
+        };
+
+        OrderServlet servlet = new OrderServlet();
+        MockContext ctx = new MockContext();
+        initServlet(servlet, ctx);
+        setField(servlet, "tableRepo", stubTableRepo);
+        setField(servlet, "orderRepo", stubOrderRepo);
+        setField(servlet, "queueRepo", stubQueueRepo);
+        setField(servlet, "orderService", stubService);
+
+        // add on RESERVED table (not owner)
+        ctx.sessionAttrs.put("tableNumber", 2);
+        ctx.params.put("action", "add");
+        ctx.params.put("menuId", "1");
+        invoke(servlet, "doPost", ctx);
+        assertEquals("/MejaPintar/menu", ctx.redirectedTo);
+        assertNotNull(ctx.sessionAttrs.get("flashErr"));
+
+        // add on AVAILABLE table + dec
+        ctx.sessionAttrs.put("tableNumber", 1);
+        invoke(servlet, "doPost", ctx);
+        ctx.params.put("action", "dec");
+        invoke(servlet, "doPost", ctx);
+
+        // checkout
+        ctx.params.put("action", "checkout");
+        ctx.params.put("tableNumber", "1");
+        ctx.params.put("note", "Pedas");
+        invoke(servlet, "doPost", ctx);
+        assertEquals("/MejaPintar/menu", ctx.redirectedTo);
+        assertEquals(55, ctx.sessionAttrs.get("pendingPaymentOrderId"));
+
+        // pay
+        ctx.params.put("action", "pay");
+        ctx.params.put("orderId", "55");
+        ctx.params.put("method", "QRIS");
+        ctx.params.put("redirect", "/menu");
+        invoke(servlet, "doPost", ctx);
+        assertEquals("/MejaPintar/menu", ctx.redirectedTo);
+        assertEquals("QRIS", ctx.sessionAttrs.get("lastReceiptMethod"));
+
+        // cancel
+        ctx.sessionAttrs.put("pendingPaymentOrderId", 55);
+        ctx.params.put("action", "cancel");
+        ctx.params.put("orderId", "55");
+        ctx.params.put("redirect", "/other");
+        invoke(servlet, "doPost", ctx);
+        assertEquals("/MejaPintar/order?view=history", ctx.redirectedTo);
+        assertEquals(com.mejapintar.model.enums.OrderStatus.CANCELLED, sampleOrder.getStatus());
     }
 }
