@@ -1,6 +1,7 @@
 package com.mejapintar.model;
 import com.mejapintar.model.enums.UserRole;
 public class Customer extends User {
+    private static final long serialVersionUID = 1L;
     private String phone;
     public Customer() { setRole(UserRole.CUSTOMER); }
     public Customer(int id, String name, String email, String passwordHash, String phone) {

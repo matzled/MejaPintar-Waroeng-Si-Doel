@@ -1,11 +1,13 @@
 package com.mejapintar.model;
 
 import com.mejapintar.model.enums.UserRole;
+import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
-public abstract class User {
+public abstract class User implements Serializable {
+    private static final long serialVersionUID = 1L;
     private int id;
     private String name;
     private String email;
