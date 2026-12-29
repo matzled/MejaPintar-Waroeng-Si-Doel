@@ -13,17 +13,17 @@ public class AuthServlet extends HttpServlet {
     private final UserRepository userRepo = new UserRepository();
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
         if ("/logout".equals(req.getServletPath())) {
             req.getSession().invalidate();
-            resp.sendRedirect(req.getContextPath() + "/menu");
+            redirectSafely(resp, req.getContextPath() + "/menu");
             return;
         }
-        req.getRequestDispatcher("/login.jsp").forward(req, resp);
+        forwardSafely(req, resp, "/login.jsp");
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) {
         String email = req.getParameter("email");
         String password = req.getParameter("password");
         try {
@@ -31,9 +31,9 @@ public class AuthServlet extends HttpServlet {
             if (user != null && user.verifyPassword(password)) {
                 req.getSession().setAttribute("user", user);
                 if (user.getRole() == UserRole.ADMIN) {
-                    resp.sendRedirect(req.getContextPath() + "/admin");
+                    redirectSafely(resp, req.getContextPath() + "/admin");
                 } else {
-                    resp.sendRedirect(req.getContextPath() + "/menu");
+                    redirectSafely(resp, req.getContextPath() + "/menu");
                 }
                 return;
             }
@@ -41,6 +41,22 @@ public class AuthServlet extends HttpServlet {
         } catch (Exception e) {
             req.setAttribute("error", e.getMessage());
         }
-        req.getRequestDispatcher("/login.jsp").forward(req, resp);
+        forwardSafely(req, resp, "/login.jsp");
+    }
+
+    private void redirectSafely(HttpServletResponse resp, String location) {
+        try {
+            resp.sendRedirect(location);
+        } catch (IOException e) {
+            getServletContext().log("Gagal melakukan redirect ke " + location, e);
+        }
+    }
+
+    private void forwardSafely(HttpServletRequest req, HttpServletResponse resp, String path) {
+        try {
+            req.getRequestDispatcher(path).forward(req, resp);
+        } catch (ServletException | IOException e) {
+            getServletContext().log("Gagal melakukan forward ke " + path, e);
+        }
     }
 }
