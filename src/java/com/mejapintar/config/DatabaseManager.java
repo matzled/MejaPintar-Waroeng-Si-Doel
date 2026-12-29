@@ -8,17 +8,10 @@ import java.sql.SQLException;
 public final class DatabaseManager {
     private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/mejapintar_sidoel?serverTimezone=Asia/Jakarta";
     private static final String DEFAULT_USER = "root";
+    private static final String MYSQL_DRIVER = "com.mysql.cj.jdbc.Driver";
 
     private DatabaseManager() {
         // Utility class
-    }
-
-    static {
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-        } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("Driver MySQL JDBC tidak ditemukan.", e);
-        }
     }
 
     public static Connection getConnection() throws DatabaseException {
@@ -28,6 +21,14 @@ public final class DatabaseManager {
 
         if (password == null || password.isEmpty()) {
             throw new DatabaseException("Konfigurasi DB_PASSWORD wajib diisi.");
+        }
+
+        if (url.startsWith("jdbc:mysql:")) {
+            try {
+                Class.forName(MYSQL_DRIVER);
+            } catch (ClassNotFoundException e) {
+                throw new DatabaseException("Driver MySQL JDBC tidak ditemukan.", e);
+            }
         }
 
         try {
