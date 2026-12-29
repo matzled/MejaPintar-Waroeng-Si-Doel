@@ -173,28 +173,36 @@
       <h2 class="section-heading">Kelola Menu, Stok &amp; Foto</h2>
       <form method="post" action="<%= ctx %>/admin" enctype="multipart/form-data" style="display:grid; gap:10px;">
         <input type="hidden" name="action" value="addMenu">
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:8px;">
-          <label for="menuName">Nama Menu:</label>
-          <input id="menuName" name="name" type="text" placeholder="Nama menu" required>
-          <label for="menuCategory">Kategori Menu:</label>
-          <select id="menuCategory" name="category">
-            <option>Menu Utama</option>
-            <option>Gorengan &amp; Camilan</option>
-            <option>Minuman</option>
-            <option>Paket Hemat</option>
-          </select>
-          <label for="menuPrice">Harga Menu:</label>
-          <input id="menuPrice" name="price" type="number" min="0"
-            placeholder="Harga" required>
-          <label for="menuStock">Stok Menu:</label>
-          <input id="menuStock" name="stock" type="number"
-            min="0" placeholder="Stok" required>
-          <label for="menuBadge">Badge Menu:</label>
-          <input id="menuBadge" name="badge"
-            placeholder="Badge (opsional)">
-          <label for="menuDescription">Deskripsi Menu:</label>
-          <input id="menuDescription" name="description"
-           placeholder="Deskripsi singkat">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:12px;">
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <label for="menuName" style="margin:0; font-size:12px; font-weight:600; color:var(--text);">Nama Menu</label>
+            <input id="menuName" name="name" type="text" placeholder="Nama menu" required style="width:100%; box-sizing:border-box;">
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <label for="menuCategory" style="margin:0; font-size:12px; font-weight:600; color:var(--text);">Kategori Menu</label>
+            <select id="menuCategory" name="category" style="width:100%; box-sizing:border-box;">
+              <option>Menu Utama</option>
+              <option>Gorengan &amp; Camilan</option>
+              <option>Minuman</option>
+              <option>Paket Hemat</option>
+            </select>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <label for="menuPrice" style="margin:0; font-size:12px; font-weight:600; color:var(--text);">Harga Menu</label>
+            <input id="menuPrice" name="price" type="number" min="0" placeholder="Harga" required style="width:100%; box-sizing:border-box;">
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <label for="menuStock" style="margin:0; font-size:12px; font-weight:600; color:var(--text);">Stok Menu</label>
+            <input id="menuStock" name="stock" type="number" min="0" placeholder="Stok" required style="width:100%; box-sizing:border-box;">
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <label for="menuBadge" style="margin:0; font-size:12px; font-weight:600; color:var(--text);">Badge Menu</label>
+            <input id="menuBadge" name="badge" placeholder="Badge (opsional)" style="width:100%; box-sizing:border-box;">
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <label for="menuDescription" style="margin:0; font-size:12px; font-weight:600; color:var(--text);">Deskripsi Menu</label>
+            <input id="menuDescription" name="description" placeholder="Deskripsi singkat" style="width:100%; box-sizing:border-box;">
+          </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px dashed var(--border); border-radius:var(--radius-sm); background:var(--surface-subtle);">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
