@@ -44,13 +44,13 @@ jobs:
       - name: Compile unit tests
         run: |
           find test -name "*.java" > tests.txt
-          javac --release 8 -encoding UTF-8 -cp "build/web/WEB-INF/classes:lib/ci/junit-platform-console-standalone-1.10.2.jar" -d build/test/classes @tests.txt
+          javac --release 8 -encoding UTF-8 -cp "build/web/WEB-INF/classes:lib/ci/junit-platform-console-standalone-1.10.2.jar:lib/ci/javax.servlet-api-3.1.0.jar" -d build/test/classes @tests.txt
 
       - name: Run tests with JaCoCo agent
         run: |
           java -javaagent:lib/ci/org.jacoco.agent-0.8.12-runtime.jar=destfile=coverage/jacoco.exec,includes=com.mejapintar.* \
             -jar lib/ci/junit-platform-console-standalone-1.10.2.jar \
-            --class-path "build/web/WEB-INF/classes:build/test/classes" \
+            --class-path "build/web/WEB-INF/classes:build/test/classes:lib/ci/javax.servlet-api-3.1.0.jar" \
             --scan-class-path
 
       - name: Generate JaCoCo XML report
