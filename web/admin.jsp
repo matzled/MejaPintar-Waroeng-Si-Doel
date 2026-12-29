@@ -175,8 +175,7 @@
         <input type="hidden" name="action" value="addMenu">
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:8px;">
           <label for="menuName">Nama Menu:</label>
-           <input id="menuName" name="name" type="text"
-                  placehol <select name="category">der="Nama menu" required>
+          <input id="menuName" name="name" type="text" placeholder="Nama menu" required>
           <label for="menuCategory">Kategori Menu:</label>
           <select id="menuCategory" name="category">
             <option>Menu Utama</option>
