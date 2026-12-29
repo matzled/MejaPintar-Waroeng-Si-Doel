@@ -13,6 +13,7 @@ import javax.servlet.http.*;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UnsupportedEncodingException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -48,7 +49,7 @@ public class AdminServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!isAdmin(req)) {
-            resp.sendRedirect(req.getContextPath() + "/login");
+            redirectSafely(resp, req.getContextPath() + "/login");
             return;
         }
         try {
@@ -62,16 +63,20 @@ public class AdminServlet extends HttpServlet {
         } catch (Exception e) {
             req.setAttribute("error", e.getMessage());
         }
-        req.getRequestDispatcher("/admin.jsp").forward(req, resp);
+        forwardSafely(req, resp, "/admin.jsp");
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!isAdmin(req)) {
-            resp.sendRedirect(req.getContextPath() + "/login");
+            redirectSafely(resp, req.getContextPath() + "/login");
             return;
         }
-        req.setCharacterEncoding("UTF-8");
+        try {
+            req.setCharacterEncoding("UTF-8");
+        } catch (UnsupportedEncodingException e) {
+            getServletContext().log("Encoding UTF-8 tidak didukung", e);
+        }
         try {
             String action = req.getParameter("action");
             if ("addMenu".equals(action)) {
@@ -157,7 +162,23 @@ public class AdminServlet extends HttpServlet {
         } catch (Exception e) {
             req.getSession().setAttribute("flashErr", e.getMessage());
         }
-        resp.sendRedirect(req.getContextPath() + "/admin");
+        redirectSafely(resp, req.getContextPath() + "/admin");
+    }
+
+    private void redirectSafely(HttpServletResponse resp, String location) {
+        try {
+            resp.sendRedirect(location);
+        } catch (IOException e) {
+            getServletContext().log("Gagal melakukan redirect ke " + location, e);
+        }
+    }
+
+    private void forwardSafely(HttpServletRequest req, HttpServletResponse resp, String path) {
+        try {
+            req.getRequestDispatcher(path).forward(req, resp);
+        } catch (ServletException | IOException e) {
+            getServletContext().log("Gagal melakukan forward ke " + path, e);
+        }
     }
 
     private String saveUploadedPhoto(HttpServletRequest req) throws IOException, ServletException {
