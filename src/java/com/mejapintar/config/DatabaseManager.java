@@ -4,23 +4,36 @@ import com.mejapintar.exception.DatabaseException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.Properties;
 
-public class DatabaseManager {
-    private static final String URL = "jdbc:mysql://localhost:3306/mejapintar_sidoel?useSSL=false&serverTimezone=Asia/Jakarta&allowPublicKeyRetrieval=true";
-    private static final String USER = "root";
-    private static final String PASSWORD = "";
+public final class DatabaseManager {
+    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/mejapintar_sidoel?serverTimezone=Asia/Jakarta";
+    private static final String DEFAULT_USER = "root";
+
+    private DatabaseManager() {
+        // Utility class
+    }
 
     static {
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (ClassNotFoundException e) {
-            throw new RuntimeException("Driver MySQL JDBC tidak ditemukan.", e);
+            throw new IllegalStateException("Driver MySQL JDBC tidak ditemukan.", e);
         }
     }
 
     public static Connection getConnection() throws DatabaseException {
         try {
-            return DriverManager.getConnection(URL, USER, PASSWORD);
+            String url = resolveConfig("DB_URL", DEFAULT_URL);
+            String user = resolveConfig("DB_USER", DEFAULT_USER);
+            String password = resolveConfig("DB_PASSWORD", null);
+
+            Properties props = new Properties();
+            props.setProperty("user", user);
+            if (password != null && !password.isEmpty()) {
+                props.setProperty("password", password);
+            }
+            return DriverManager.getConnection(url, props);
         } catch (SQLException e) {
             throw new DatabaseException("Gagal terhubung ke database MySQL: " + e.getMessage(), e);
         }
@@ -34,5 +47,17 @@ public class DatabaseManager {
         } catch (SQLException e) {
             throw new DatabaseException("Validasi skema database gagal: " + e.getMessage(), e);
         }
+    }
+
+    private static String resolveConfig(String key, String fallback) {
+        String env = System.getenv(key);
+        if (env != null && !env.trim().isEmpty()) {
+            return env.trim();
+        }
+        String prop = System.getProperty(key);
+        if (prop != null && !prop.trim().isEmpty()) {
+            return prop.trim();
+        }
+        return fallback;
     }
 }
