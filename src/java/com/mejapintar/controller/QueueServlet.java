@@ -13,11 +13,13 @@ import javax.servlet.http.*;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
 
 @WebServlet(name = "QueueServlet", urlPatterns = {"/queue"})
 public class QueueServlet extends HttpServlet {
     private final QueueRepository queueRepo = new QueueRepository();
     private final TableRepository tableRepo = new TableRepository();
+    private final ReentrantLock takeQueueLock = new ReentrantLock();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -58,7 +60,8 @@ public class QueueServlet extends HttpServlet {
 
         try {
             if ("take".equals(action)) {
-                synchronized (session) {
+                takeQueueLock.lock();
+                try {
                     // 1. Cegah double-submit / klik berulang dengan one-time token
                     String submittedToken = req.getParameter("queueToken");
                     if (submittedToken != null && !submittedToken.trim().isEmpty()) {
@@ -133,6 +136,8 @@ public class QueueServlet extends HttpServlet {
                             "Tiket antrean #" + String.format("%02d", q.getQueueNumber())
                                     + " untuk Meja " + tableNumber
                                     + " (" + guests + " tamu) berhasil diambil.");
+                } finally {
+                    takeQueueLock.unlock();
                 }
             } else if ("cancel".equals(action)) {
                 int id = Integer.parseInt(req.getParameter("queueId"));
