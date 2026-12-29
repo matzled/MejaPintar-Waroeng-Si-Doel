@@ -259,4 +259,49 @@ public class MejaPintarUnitTest {
         assertEquals("stok habis", stockEx.getMessage());
         assertEquals("kadaluarsa", expEx.getMessage());
     }
+
+    @Test
+    void testDatabaseManagerValidationAndConfig() {
+        String prevUrl = System.getProperty("DB_URL");
+        String prevUser = System.getProperty("DB_USER");
+        String prevPass = System.getProperty("DB_PASSWORD");
+        try {
+            System.clearProperty("DB_PASSWORD");
+            System.clearProperty("DB_URL");
+            System.clearProperty("DB_USER");
+
+            DatabaseException missingPassEx = assertThrows(
+                    DatabaseException.class,
+                    com.mejapintar.config.DatabaseManager::getConnection
+            );
+            assertTrue(missingPassEx.getMessage().contains("DB_PASSWORD"));
+
+            assertThrows(
+                    DatabaseException.class,
+                    com.mejapintar.config.DatabaseManager::initSchema
+            );
+
+            System.setProperty("DB_URL", "jdbc:invalid://localhost:1/test");
+            System.setProperty("DB_USER", "sample_user");
+            System.setProperty("DB_PASSWORD", "sample_value");
+
+            DatabaseException connEx = assertThrows(
+                    DatabaseException.class,
+                    com.mejapintar.config.DatabaseManager::getConnection
+            );
+            assertTrue(connEx.getMessage().contains("Gagal terhubung ke database MySQL"));
+        } finally {
+            restoreProp("DB_URL", prevUrl);
+            restoreProp("DB_USER", prevUser);
+            restoreProp("DB_PASSWORD", prevPass);
+        }
+    }
+
+    private void restoreProp(String key, String value) {
+        if (value == null) {
+            System.clearProperty(key);
+        } else {
+            System.setProperty(key, value);
+        }
+    }
 }

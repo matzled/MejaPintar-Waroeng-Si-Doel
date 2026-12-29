@@ -4,7 +4,6 @@ import com.mejapintar.exception.DatabaseException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.util.Properties;
 
 public final class DatabaseManager {
     private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/mejapintar_sidoel?serverTimezone=Asia/Jakarta";
@@ -23,17 +22,16 @@ public final class DatabaseManager {
     }
 
     public static Connection getConnection() throws DatabaseException {
-        try {
-            String url = resolveConfig("DB_URL", DEFAULT_URL);
-            String user = resolveConfig("DB_USER", DEFAULT_USER);
-            String password = resolveConfig("DB_PASSWORD", null);
+        String url = resolveConfig("DB_URL", DEFAULT_URL);
+        String user = resolveConfig("DB_USER", DEFAULT_USER);
+        String password = resolveConfig("DB_PASSWORD", null);
 
-            Properties props = new Properties();
-            props.setProperty("user", user);
-            if (password != null && !password.isEmpty()) {
-                props.setProperty("password", password);
-            }
-            return DriverManager.getConnection(url, props);
+        if (password == null || password.isEmpty()) {
+            throw new DatabaseException("Konfigurasi DB_PASSWORD wajib diisi.");
+        }
+
+        try {
+            return DriverManager.getConnection(url, user, password);
         } catch (SQLException e) {
             throw new DatabaseException("Gagal terhubung ke database MySQL: " + e.getMessage(), e);
         }
@@ -49,7 +47,7 @@ public final class DatabaseManager {
         }
     }
 
-    private static String resolveConfig(String key, String fallback) {
+    static String resolveConfig(String key, String fallback) {
         String env = System.getenv(key);
         if (env != null && !env.trim().isEmpty()) {
             return env.trim();
