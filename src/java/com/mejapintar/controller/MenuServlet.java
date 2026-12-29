@@ -80,14 +80,6 @@ public class MenuServlet extends HttpServlet {
         } catch (DatabaseException e) {
             req.setAttribute("error", e.getMessage());
         }
-        forwardSafely(req, resp, "/index.jsp");
-    }
-
-    private void forwardSafely(HttpServletRequest req, HttpServletResponse resp, String path) {
-        try {
-            req.getRequestDispatcher(path).forward(req, resp);
-        } catch (ServletException | IOException e) {
-            getServletContext().log("Gagal melakukan forward ke " + path, e);
-        }
+        ServletResponseHelper.forwardSafely(this, req, resp, "/index.jsp");
     }
 }

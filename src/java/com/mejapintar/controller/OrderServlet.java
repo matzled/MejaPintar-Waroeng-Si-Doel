@@ -42,7 +42,7 @@ public class OrderServlet extends HttpServlet {
                     session.setAttribute("flashErr",
                             "Meja " + currentTableNum + " berstatus " + currentTable.getStatus()
                             + " oleh pelanggan lain dan tidak dapat memesan makanan. Silakan pilih meja dengan status AVAILABLE.");
-                    redirectSafely(resp, req.getContextPath() + "/menu");
+                    ServletResponseHelper.redirectSafely(this, resp, req.getContextPath() + "/menu");
                     return;
                 }
                 int menuId = Integer.parseInt(req.getParameter("menuId"));
@@ -70,7 +70,7 @@ public class OrderServlet extends HttpServlet {
                 cart.clear();
                 session.setAttribute("pendingPaymentOrderId", order.getId());
                 session.setAttribute("flashMsg", "Pesanan " + order.getOrderCode() + " berhasil dibuat! Silakan pilih metode pembayaran.");
-                redirectSafely(resp, req.getContextPath() + "/menu");
+                ServletResponseHelper.redirectSafely(this, resp, req.getContextPath() + "/menu");
                 return;
             } else if ("pay".equals(action)) {
                 int orderId = Integer.parseInt(req.getParameter("orderId"));
@@ -93,7 +93,7 @@ public class OrderServlet extends HttpServlet {
                         "QRIS".equalsIgnoreCase(method)
                                 ? "Pembayaran QRIS berhasil! Berikut receipt pesanan Anda."
                                 : "Metode bayar Cash di Kasir dipilih! Tunjukkan receipt ini ke kasir.");
-                redirectSafely(resp, req.getContextPath() + redirect);
+                ServletResponseHelper.redirectSafely(this, resp, req.getContextPath() + redirect);
                 return;
             } else if ("cancel".equals(action)) {
                 int orderId = Integer.parseInt(req.getParameter("orderId"));
@@ -109,13 +109,13 @@ public class OrderServlet extends HttpServlet {
                     session.removeAttribute("pendingPaymentOrderId");
                 }
                 session.setAttribute("flashMsg", "Pesanan dibatalkan, stok dikembalikan & meja dilepas.");
-                redirectSafely(resp, req.getContextPath() + redirect);
+                ServletResponseHelper.redirectSafely(this, resp, req.getContextPath() + redirect);
                 return;
             }
         } catch (Exception e) {
             session.setAttribute("flashErr", e.getMessage());
         }
-        redirectSafely(resp, req.getContextPath() + "/menu");
+        ServletResponseHelper.redirectSafely(this, resp, req.getContextPath() + "/menu");
     }
 
     @Override
@@ -126,23 +126,7 @@ public class OrderServlet extends HttpServlet {
         } catch (Exception e) {
             req.setAttribute("error", e.getMessage());
         }
-        forwardSafely(req, resp, "/history.jsp");
-    }
-
-    private void redirectSafely(HttpServletResponse resp, String location) {
-        try {
-            resp.sendRedirect(location);
-        } catch (IOException e) {
-            getServletContext().log("Gagal melakukan redirect ke " + location, e);
-        }
-    }
-
-    private void forwardSafely(HttpServletRequest req, HttpServletResponse resp, String path) {
-        try {
-            req.getRequestDispatcher(path).forward(req, resp);
-        } catch (ServletException | IOException e) {
-            getServletContext().log("Gagal melakukan forward ke " + path, e);
-        }
+        ServletResponseHelper.forwardSafely(this, req, resp, "/history.jsp");
     }
 
     @SuppressWarnings("unchecked")

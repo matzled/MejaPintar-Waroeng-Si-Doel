@@ -26,7 +26,7 @@ public class QueueServlet extends HttpServlet {
         HttpSession session = req.getSession();
         User u = (User) session.getAttribute("user");
         if (u == null || u.getRole() != com.mejapintar.model.enums.UserRole.ADMIN) {
-            redirectSafely(resp, req.getContextPath() + "/menu");
+            ServletResponseHelper.redirectSafely(this, resp, req.getContextPath() + "/menu");
             return;
         }
         String queueToken = UUID.randomUUID().toString();
@@ -46,7 +46,7 @@ public class QueueServlet extends HttpServlet {
         } catch (Exception e) {
             req.setAttribute("error", e.getMessage());
         }
-        forwardSafely(req, resp, "/queue.jsp");
+        ServletResponseHelper.forwardSafely(this, req, resp, "/queue.jsp");
     }
 
     @Override
@@ -68,7 +68,7 @@ public class QueueServlet extends HttpServlet {
                         String sessionToken = (String) session.getAttribute("queueToken");
                         if (sessionToken == null || !sessionToken.equals(submittedToken)) {
                             session.setAttribute("flashErr", "Permintaan tiket sudah diproses atau kedaluwarsa. Silakan muat ulang halaman.");
-                            redirectSafely(resp, target);
+                            ServletResponseHelper.redirectSafely(this, resp, target);
                             return;
                         }
                         session.removeAttribute("queueToken");
@@ -86,7 +86,7 @@ public class QueueServlet extends HttpServlet {
                                         + String.format("%02d", existing.getQueueNumber())
                                         + tableInfo
                                         + "). Batalkan tiket terlebih dahulu sebelum mengambil tiket baru.");
-                        redirectSafely(resp, target);
+                        ServletResponseHelper.redirectSafely(this, resp, target);
                         return;
                     }
 
@@ -94,21 +94,21 @@ public class QueueServlet extends HttpServlet {
                     Integer tableNumber = parseTableNumber(req.getParameter("tableNumber"), session);
                     if (tableNumber == null || tableNumber <= 0) {
                         session.setAttribute("flashErr", "Silakan pilih meja yang berstatus AVAILABLE terlebih dahulu.");
-                        redirectSafely(resp, target);
+                        ServletResponseHelper.redirectSafely(this, resp, target);
                         return;
                     }
 
                     DiningTable table = tableRepo.findById(tableNumber);
                     if (table == null) {
                         session.setAttribute("flashErr", "Meja " + tableNumber + " tidak ditemukan.");
-                        redirectSafely(resp, target);
+                        ServletResponseHelper.redirectSafely(this, resp, target);
                         return;
                     }
                     if (table.getStatus() != TableStatus.AVAILABLE) {
                         session.setAttribute("flashErr",
                                 "Meja " + tableNumber + " sedang dipesan (RESERVED)."
                                         + " Tiket tidak dapat diambil; silakan pilih meja dengan status AVAILABLE.");
-                        redirectSafely(resp, target);
+                        ServletResponseHelper.redirectSafely(this, resp, target);
                         return;
                     }
 
@@ -155,23 +155,7 @@ public class QueueServlet extends HttpServlet {
         } catch (Exception e) {
             session.setAttribute("flashErr", e.getMessage());
         }
-        redirectSafely(resp, target);
-    }
-
-    private void redirectSafely(HttpServletResponse resp, String location) {
-        try {
-            resp.sendRedirect(location);
-        } catch (IOException e) {
-            getServletContext().log("Gagal melakukan redirect ke " + location, e);
-        }
-    }
-
-    private void forwardSafely(HttpServletRequest req, HttpServletResponse resp, String path) {
-        try {
-            req.getRequestDispatcher(path).forward(req, resp);
-        } catch (ServletException | IOException e) {
-            getServletContext().log("Gagal melakukan forward ke " + path, e);
-        }
+        ServletResponseHelper.redirectSafely(this, resp, target);
     }
 
     private Integer parseTableNumber(String param, HttpSession session) {

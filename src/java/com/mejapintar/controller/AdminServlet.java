@@ -49,7 +49,7 @@ public class AdminServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!isAdmin(req)) {
-            redirectSafely(resp, req.getContextPath() + "/login");
+            ServletResponseHelper.redirectSafely(this, resp, req.getContextPath() + "/login");
             return;
         }
         try {
@@ -63,13 +63,13 @@ public class AdminServlet extends HttpServlet {
         } catch (Exception e) {
             req.setAttribute("error", e.getMessage());
         }
-        forwardSafely(req, resp, "/admin.jsp");
+        ServletResponseHelper.forwardSafely(this, req, resp, "/admin.jsp");
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!isAdmin(req)) {
-            redirectSafely(resp, req.getContextPath() + "/login");
+            ServletResponseHelper.redirectSafely(this, resp, req.getContextPath() + "/login");
             return;
         }
         try {
@@ -162,23 +162,7 @@ public class AdminServlet extends HttpServlet {
         } catch (Exception e) {
             req.getSession().setAttribute("flashErr", e.getMessage());
         }
-        redirectSafely(resp, req.getContextPath() + "/admin");
-    }
-
-    private void redirectSafely(HttpServletResponse resp, String location) {
-        try {
-            resp.sendRedirect(location);
-        } catch (IOException e) {
-            getServletContext().log("Gagal melakukan redirect ke " + location, e);
-        }
-    }
-
-    private void forwardSafely(HttpServletRequest req, HttpServletResponse resp, String path) {
-        try {
-            req.getRequestDispatcher(path).forward(req, resp);
-        } catch (ServletException | IOException e) {
-            getServletContext().log("Gagal melakukan forward ke " + path, e);
-        }
+        ServletResponseHelper.redirectSafely(this, resp, req.getContextPath() + "/admin");
     }
 
     private String saveUploadedPhoto(HttpServletRequest req) throws IOException, ServletException {
